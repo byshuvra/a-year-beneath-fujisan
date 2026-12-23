@@ -147,6 +147,23 @@ async function source(type){activeSource=type;const p=type==="native"?"./source/
 $("sourceToggle").addEventListener("click",()=>{const hidden=$("sourcePane").hidden;$("sourcePane").hidden=!hidden;$("sourceToggle").setAttribute("aria-expanded",String(hidden));$("sourceToggle").textContent=hidden?"Hide code ⌘":"View code ⌘";if(hidden){source(activeSource);$("sourcePane").scrollIntoView?.({block:"start",behavior:reduce?"auto":"smooth"});}});
 for(const b of document.querySelectorAll("[data-source]"))b.addEventListener("click",()=>source(b.dataset.source));
 let songUrl=null,cues=[],lyricOn=false;const music=$("music");
+const officialTrackToggle=$("officialTrackToggle"),officialTrackPlayer=$("officialTrackPlayer");
+function closeOfficialTrack(){
+ officialTrackPlayer.replaceChildren();officialTrackPlayer.hidden=true;
+ officialTrackToggle.textContent="▷ Open official player";officialTrackToggle.setAttribute("aria-pressed","false");
+}
+officialTrackToggle.addEventListener("click",()=>{
+ if(!officialTrackPlayer.hidden){closeOfficialTrack();return;}
+ music.pause();
+ const frame=document.createElement("iframe");
+ frame.title="Apocalypse by Cigarettes After Sex — official Bandcamp player";
+ frame.src="https://bandcamp.com/EmbeddedPlayer/v=2/track=1177315543/size=small/bgcol=333333/linkcol=9ec5bd/transparent=true/";
+ frame.setAttribute("allow","autoplay");
+ officialTrackPlayer.replaceChildren(frame);officialTrackPlayer.hidden=false;
+ officialTrackToggle.textContent="Close official player";officialTrackToggle.setAttribute("aria-pressed","true");
+});
+music.addEventListener("play",closeOfficialTrack);
+
 function parseLRC(input){
  const offset=Number((input.match(/\[offset:([+-]?\d+)\]/i)||[])[1]||0)/1000, entries=[];
  for(const line of input.replace(/^\uFEFF/,"").split(/\r?\n/)){

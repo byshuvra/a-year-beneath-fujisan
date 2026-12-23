@@ -11,7 +11,7 @@ This is the V23 browser edition of A Year Beneath 富士山. No backend, account
 - Drag **Time of day** independently for dawn, day, dusk and moonlight. Both sliders work in any order, including rainy night.
 - **Play year** runs a 60-second annual cycle; **Cycle daylight** runs its own 48-second day. **Pause breeze** freezes ambient motion independently.
 - WebGL combines actual native V23 landscape anchors with live water glints, subtle local leaf motion, wildlife, weather and particles. White ducks and ducklings glide together, koi swim, lake fish leap in smooth arcs, and butterflies and fireflies appear in suitable seasons. Native wood, foliage, bench, cabin and shoreline masks control occlusion. Earlier human characters are completely removed from the scene.
-- **View code** displays actual native scene Python and web shader. Optional visitor-supplied audio and LRC text stay on the visitor's device. No audio or lyric text is bundled. Film soundtrack: “Apocalypse” — Cigarettes After Sex.
+- **View code** displays actual native scene Python and web shader. The default soundtrack suggestion is [“Apocalypse” — Cigarettes After Sex](https://cigarettesaftersex.bandcamp.com/track/apocalypse-2), 4:50. The artist's Bandcamp player loads only when requested; playback controls are provided by Bandcamp. Optional visitor-supplied audio and LRC text stay on the visitor's device. No audio or lyric text is bundled.
 
 ## Run locally
 Unzip, then in the folder run:
