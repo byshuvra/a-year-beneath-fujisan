@@ -1,0 +1,38 @@
+name: Publish A Year Beneath Fuji
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Verify and extract the approved static site
+        run: |
+          echo 'a88ef3970831b9d8271795c2a09af338e2c3906e80563c6c6cc427b3826ee23f  A-Year-Beneath-Fujisan-V23-Source.zip' | sha256sum -c -
+          mkdir -p _site
+          unzip -q A-Year-Beneath-Fujisan-V23-Source.zip -d _site
+          test -f _site/index.html
+          test -f _site/assets/day.webp
+          test -f _site/assets/night.webp
+          test -f _site/assets/depth.png
+          test -f _site/source/dotscape/scenes/portrait.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
