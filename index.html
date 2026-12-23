@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101a2a">
+<meta name="description" content="A year on the Kawaguchi shore. An interactive, nostalgic dot-matrix landscape beneath Mount Fuji.">
+<title>A Year Beneath 富士山 · A Year Beneath Fuji</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main class="experience">
+  <header class="masthead">
+    <div class="title-lockup"><div class="eyebrow"><span class="status-dot"></span> A LIVING LANDSCAPE <span class="eyebrow-separator">/</span> KAWAGUCHI, JAPAN</div>
+    <h1>A Year Beneath 富士山<span class="jp">富士山の四季</span></h1>
+    <p>One lakeside. Twelve months. A little different every day.</p></div>
+    <div class="head-actions"><button id="sourceToggle" class="compact" aria-expanded="false" aria-controls="sourcePane">View code <span aria-hidden="true">⌘</span></button><button id="fullscreen" class="compact" aria-label="Enter fullscreen" title="Fullscreen">⛶</button></div>
+  </header>
+  <div class="stage-layout">
+    <section class="view" aria-label="Seasonal landscape">
+      <div class="scene-frame">
+        <canvas id="landscape" width="720" height="1280" aria-label="An original dot-matrix landscape showing Mount Fuji, cherry trees, lake, a wooden bench, and a warmly lit café"></canvas>
+        <div id="loading" class="scene-message"><span class="spinner"></span><span>Waking the lakeside…</span></div>
+        <div class="scene-overlay">
+          <div class="overlay-top"><div class="tag"><span class="tiny-dot"></span><span id="sceneDate">APR 10</span></div><div class="tag"><span id="sceneClock">12:00</span> JST</div></div>
+          <div class="overlay-bottom"><p id="lyrics" class="lyrics" hidden></p><div class="scene-caption"><span id="sceneJP">春</span><span id="sceneName">SAKURA</span><span class="line"></span></div></div>
+        </div>
+      </div>
+      <div class="scene-footer"><span><span class="status-dot"></span> <span id="engineLabel">INITIALIZING RENDERER</span></span><span id="frameLabel">180×320 CELLS</span></div>
+    </section>
+    <aside class="panel">
+      <div class="card day-card">
+        <div class="card-top"><div><div class="label">SEASON <span class="label-index">01</span></div><div class="season-title"><span id="seasonName">Cherry blossom</span></div><div class="muted" id="seasonDetail">Spring · March – April</div></div><span id="weatherIcon" class="weather-icon" aria-hidden="true">✿</span></div>
+        <div class="divider"></div>
+        <div class="slider-header"><label for="season">MONTH / DAY</label><output id="seasonOutput" for="season">April 10</output></div>
+        <input aria-label="Season, month and day" type="range" id="season" min="0" max="12" step="0.01" value="3.30">
+        <div class="ticks"><span>JAN</span><span>MAR</span><span>JUN</span><span>SEP</span><span>DEC</span></div>
+        <div class="quick-picks" aria-label="Favorite seasons">
+          <button data-month="3.25" title="Cherry blossom">春 <span>Spring</span></button>
+          <button data-month="5.65" title="Rainy season">梅 <span>Rain</span></button>
+          <button data-month="7.65" title="Summer">夏 <span>Summer</span></button>
+          <button data-month="9.70" title="Autumn">秋 <span>Autumn</span></button>
+          <button data-month="0.45" title="Winter">冬 <span>Winter</span></button>
+        </div>
+      </div>
+      <div class="card clock-card">
+        <div class="card-top"><div><div class="label">TIME OF DAY <span class="label-index">02</span></div><div class="clock-title"><span id="clockOutput">12:00</span><small>JST</small></div><div class="muted" id="clockDetail">Bright midday</div></div><span id="skyIcon" class="weather-icon" aria-hidden="true">☀</span></div>
+        <div class="divider"></div>
+        <div class="slider-header"><label for="clock">HOUR</label><span id="lightIndicator">Daylight</span></div>
+        <input aria-label="Time of day, hour" type="range" id="clock" min="0" max="24" step="0.01" value="12">
+        <div class="ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+        <div class="quick-picks time-picks"><button data-hour="6.5">Dawn</button><button data-hour="12">Day</button><button data-hour="17.8">Dusk</button><button data-hour="22">Night</button></div>
+      </div>
+      <div class="card mode-card">
+        <div class="label">LIVE MOTION <span class="label-index">03</span></div>
+        <div class="motion-actions"><button id="playYear" class="primary" aria-pressed="false"><span aria-hidden="true">▷</span> Play year</button><button id="motionToggle" aria-pressed="true">Pause breeze</button></div>
+        <label class="switch-row"><span>Cycle the daylight<small>Separate from the season</small></span><input id="cycleClock" type="checkbox"><span class="switch"></span></label>
+        <div class="play-cue" id="liveNote">Drag either slider to stay in a moment. Watch the water, foliage, rain and snow continue to move.</div>
+      </div>
+      <details class="card soundtrack">
+        <summary>Sound &amp; lyrics <span>+</span></summary>
+        <div class="divider"></div>
+        <p class="muted">Film soundtrack: “Apocalypse” — Cigarettes After Sex (not bundled). Bring your own soundtrack; files stay on this device, never uploaded.</p>
+        <label class="file-label" for="audioFile">Choose audio <span id="audioName">MP3 / WAV</span></label><input type="file" id="audioFile" accept="audio/*" class="sr-only">
+        <label class="file-label" for="lrcFile">Choose synced lyrics <span id="lrcName">LRC</span></label><input type="file" id="lrcFile" accept=".lrc,text/plain" class="sr-only">
+        <div class="motion-actions"><button id="musicToggle" disabled>Play music</button><button id="lyricToggle" aria-pressed="false" disabled>Lyrics off</button></div>
+        <audio id="music" preload="metadata" controls hidden></audio><p id="audioStatus" class="muted" role="status"></p>
+      </details>
+    </aside>
+  </div>
+  <section id="sourcePane" class="card source-pane" hidden>
+    <div class="source-top"><div><div class="label">THE CODE BEHIND THE SCENE</div><p class="muted">Native Python color-cell atlas + live browser shader. Source displayed exactly, not generated filler.</p></div><div class="source-actions"><button data-source="native" class="active">Native Python</button><button data-source="shader">WebGL shader</button></div></div>
+    <div class="source-meta"><span id="sourceFile">portrait.py</span><span id="sourceStatus">LOADING SOURCE</span></div>
+    <pre id="sourceText" tabindex="0">Loading…</pre>
+  </section>
+  <section class="project-note" aria-label="About the project"><div class="label">THE STUDY <span class="label-index">04</span></div><h2>A place to return to.</h2><p>One fixed view of Lake Kawaguchi, changed by the quiet rhythm of twelve months. From first cherry blossoms to a moonlit summer shore and returning snow, a little world continues moving even when you stop time.</p><p class="muted">Original procedural artwork · Python / NumPy / pygame-ce · 180 × 320 cells · WebGL seasonal and daylight blending.</p></section><footer>A creative motion study by Shuvra Sengupta. <span>Original Fuji art · derived dot renderer: <a href="https://github.com/wolfomania/ascii-graphics" rel="noopener noreferrer" target="_blank">wolfomania / ascii-graphics (MIT)</a> · <a href="./LICENSE">License</a></span></footer>
+</main>
+<script src="./app.js" type="module"></script>
+</body>
+</html>
