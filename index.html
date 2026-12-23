@@ -19,8 +19,9 @@
   <div class="stage-layout">
     <section class="view" aria-label="Seasonal landscape">
       <div class="scene-frame">
+        <img id="scenePoster" class="scene-poster" src="./assets/spring-preview.webp" width="360" height="640" alt="Spring landscape preview of Mount Fuji" fetchpriority="high">
         <canvas id="landscape" width="720" height="1280" aria-label="An original dot-matrix landscape showing Mount Fuji, cherry trees, lake, a wooden bench, and a warmly lit café"></canvas>
-        <div id="loading" class="scene-message"><span class="spinner"></span><span>Waking the lakeside…</span></div>
+        <div id="loading" class="scene-message" role="status"><span>Preparing the live landscape…</span></div>
         <div class="scene-overlay">
           <div class="overlay-top"><div class="tag"><span class="tiny-dot"></span><span id="sceneDate">APR 10</span></div><div class="tag"><span id="sceneClock">12:00</span> JST</div></div>
           <div class="overlay-bottom"><p id="lyrics" class="lyrics" hidden></p><div class="scene-caption"><span id="sceneJP">春</span><span id="sceneName">SAKURA</span><span class="line"></span></div></div>
