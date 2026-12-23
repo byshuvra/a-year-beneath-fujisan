@@ -36,4 +36,4 @@ SDL_VIDEODRIVER=dummy python tools/generate_atlas.py --anchors 24
 Original scene sources are unchanged.
 
 ## Credits and licensing
-Original Fuji landscape and interaction design: Shuvra Sengupta. Derived dot renderer: [wolfomania / ascii-graphics](https://github.com/wolfomania/ascii-graphics), MIT (lineage commit d8fc372d1c3074b5424283465068f0905b22298e). Original notice retained in LICENSE and upstream MIT status verified. No reference video assets, soundtrack or lyrics are included.
+Original Fuji landscape and interaction design: Shuvra Sengupta. Includes an MIT-licensed renderer; see [LICENSE](LICENSE). No reference video assets, soundtrack or lyrics are included.
