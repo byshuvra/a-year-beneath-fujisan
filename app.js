@@ -47,8 +47,9 @@ function interpolation(month){
  return {i,j,f};
 }
 const vertex="attribute vec2 aPos; void main(){gl_Position=vec4(aPos,0.,1.);}";
-function fetchText(p){return fetch(p).then(r=>{if(!r.ok)throw new Error(p+": "+r.status);return r.text()});}
-function loadImage(p){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("Asset could not load: "+p));i.src=p;});}
+function fetchText(p){return fetchTimed(p,"text");}
+function fetchTimed(p,type="text",ms=20000){const control=new AbortController(),timeout=setTimeout(()=>control.abort(),ms);return fetch(p,{signal:control.signal}).then(r=>{if(!r.ok)throw Error(p+": "+r.status);return r[type]();}).finally(()=>clearTimeout(timeout));}
+function loadImage(p,ms=28000){return new Promise((res,rej)=>{const i=new Image();let done=false;const finish=(e)=>{if(done)return;done=true;clearTimeout(timer);i.onload=i.onerror=null;if(e){i.src="";rej(e);}else res(i);};const timer=setTimeout(()=>finish(Error("Asset timed out: "+p)),ms);i.onload=()=>finish();i.onerror=()=>finish(Error("Asset could not load: "+p));i.src=p;});}
 const makeCanvas=(w,h)=>Object.assign(document.createElement("canvas"),{width:w,height:h});
 
 class GLRender {
@@ -56,6 +57,7 @@ class GLRender {
    this.el=el;const gl=el.getContext("webgl",{alpha:false,antialias:false,depth:false,preserveDrawingBuffer:true,powerPreference:"low-power"});
    if(!gl)throw new Error("WebGL unavailable");
    this.gl=gl;
+   const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);if(assets.some(img=>img.naturalWidth>max||img.naturalHeight>max))throw Error("Atlas exceeds device texture limit");
    const shader=(type,s)=>{const sh=gl.createShader(type);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh;};
    const build=(src)=>{const pg=gl.createProgram();gl.attachShader(pg,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(pg,shader(gl.FRAGMENT_SHADER,src));gl.linkProgram(pg);if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pg));return pg;};
    this.scene=build(frag);this.dots=build(dot);
@@ -63,7 +65,7 @@ class GLRender {
    this.images=assets.map(img=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);return t});
    this.color=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.color);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,180,320,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
    this.fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.color,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error("Incomplete scene framebuffer");
-   this.u=new Map();
+   this.u=new Map();if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("WebGL resource initialization failed");
  }
  uniform(pg,name){const key=(pg===this.scene?"s":"d")+name;if(!this.u.has(key))this.u.set(key,this.gl.getUniformLocation(pg,name));return this.u.get(key);}
  bind(pg){const g=this.gl;g.useProgram(pg);g.bindBuffer(g.ARRAY_BUFFER,this.buffer);const i=g.getAttribLocation(pg,"aPos");g.enableVertexAttribArray(i);g.vertexAttribPointer(i,2,g.FLOAT,false,0,0);}
@@ -81,7 +83,7 @@ class GLRender {
 }
 class CanvasRender {
  constructor(el,images){this.el=el;this.ctx=el.getContext("2d",{alpha:false});if(!this.ctx)throw Error("Canvas unavailable");this.assets=images;this.cell=makeCanvas(180,320);this.c=this.cell.getContext("2d");this.alt=makeCanvas(180,320);this.a=this.alt.getContext("2d");}
- drawCell(ctx,img,i,alpha){ctx.globalAlpha=alpha;ctx.drawImage(img,(i%meta.columns)*180,Math.floor(i/meta.columns)*320,180,320,0,0,180,320);}
+ drawCell(ctx,img,i,alpha){ctx.globalAlpha=alpha;const w=img.naturalWidth/meta.columns,h=img.naturalHeight/meta.rows;ctx.imageSmoothingEnabled=false;ctx.drawImage(img,(i%meta.columns)*w,Math.floor(i/meta.columns)*h,w,h,0,0,180,320);}
  render(season,day,ix,t){
    const r=this.el.getBoundingClientRect(),w=Math.max(180,Math.min(1080,Math.round(r.width*Math.min(devicePixelRatio||1,2)))),h=Math.round(w*16/9);
    if(w!==this.el.width||h!==this.el.height){this.el.width=w;this.el.height=h;}
@@ -101,7 +103,14 @@ class CanvasRender {
    let pitch=w/180;if(pitch>2.2){this.ctx.fillStyle="#07111a";this.ctx.globalAlpha=.22;for(let i=1;i<180;i++)this.ctx.fillRect(i*pitch-.26,0,.52,h);for(let j=1;j<320;j++)this.ctx.fillRect(0,j*pitch-.26,w,.52);this.ctx.globalAlpha=1;}
  }
 }
-function showLoading(message,error=false){$("loading").hidden=false;$("loading").innerHTML="";const span=document.createElement("span");span.textContent=message;if(!error){const s=document.createElement("span");s.className="spinner";$("loading").append(s);} $("loading").append(span);}
+function showLoading(message,error=false){$("loading").hidden=false;$("loading").replaceChildren();const span=document.createElement("span");span.textContent=message;if(!error){const s=document.createElement("span");s.className="spinner";$("loading").append(s);} $("loading").append(span);if(error){const button=document.createElement("button");button.type="button";button.textContent="Retry";button.addEventListener("click",init,{once:true});$("loading").append(button);}}
+let fallbackAssets=null,initializing=false;
+function firstFrame(r){r.render(seasonal(state.month),dayNight(state.hour),interpolation(state.month),state.ambient);if(r.gl&&(r.gl.isContextLost()||r.gl.getError()!==r.gl.NO_ERROR))throw Error("WebGL first frame failed");}
+function swapRenderer(next,el){const active=canvas;canvas.replaceWith(el);canvas=el;renderer=next;ready=true;$("scenePoster").hidden=true;$("loading").hidden=true;mark();if(active!==el&&active.id==="landscape"&&active.isConnected)active.remove();}
+function useCanvas(assets,lightweight=true){const el=canvas.cloneNode();const next=new CanvasRender(el,assets);firstFrame(next);swapRenderer(next,el);$("engineLabel").textContent=lightweight?"CANVAS 2D · LIGHTWEIGHT MODE":"CANVAS 2D · NATIVE CELL ATLAS";$("liveNote").textContent="Seasonal and daylight controls remain available in lightweight mode; wildlife and some glow effects are simplified.";}
+function recoverCanvas(){if(!fallbackAssets)return;try{useCanvas(fallbackAssets,true);}catch(e){ready=false;$("scenePoster").hidden=false;showLoading("Live rendering is unavailable. Preview shown.",true);$("engineLabel").textContent="PREVIEW MODE";}}
+function useGL(assets,frag,dot){const el=canvas.cloneNode(),next=new GLRender(el,assets,frag,dot);firstFrame(next);el.addEventListener("webglcontextlost",e=>{e.preventDefault();if(canvas===el)recoverCanvas();});swapRenderer(next,el);$("engineLabel").textContent="LIVE WEBGL · NATIVE CELL ATLAS";$("liveNote").textContent="Drag either slider to stay in a moment. Watch the water, foliage, rain and snow continue to move.";}
+
 function syncLabels(){
  const s=seasonal(state.month),d=dayNight(state.hour),m=formatMoment(state.month),hour=formatTime(state.hour);
  $("seasonOutput").textContent=m.full;$("sceneDate").textContent=m.compact;$("seasonName").textContent=s.label;$("seasonDetail").textContent=s.detail;$("weatherIcon").textContent=s.icon;$("sceneJP").textContent=s.jp;$("sceneName").textContent=s.short;
@@ -114,7 +123,7 @@ function syncLabels(){
 }
 function render(t){
  if(!ready)return;const s=seasonal(state.month),d=dayNight(state.hour),i=interpolation(state.month);
- renderer.render(s,d,i,state.ambient);
+ try{renderer.render(s,d,i,state.ambient);if(renderer.gl&&renderer.gl.isContextLost())recoverCanvas();}catch(e){console.warn("Live frame failed:",e.message);recoverCanvas();}
  frameCount++;if(!frameSince)frameSince=t;
  if(t-frameSince>=1300){const fps=frameCount*1000/(t-frameSince);$("frameLabel").textContent="180×320 CELLS · "+(state.motion||state.year||state.clock?Math.round(fps)+" FPS":"STILL");frameCount=0;frameSince=t;}
 }
@@ -184,12 +193,25 @@ function showLyric(){let index=-1;for(let i=0;i<cues.length&&cues[i].time<=music
 ["timeupdate","seeked","play","pause","ended"].forEach(name=>music.addEventListener(name,()=>{$("musicToggle").textContent=music.paused?"Play music":"Pause music";$("musicToggle").setAttribute("aria-pressed",String(!music.paused));showLyric()}));
 music.addEventListener("error",()=>{$("audioStatus").textContent="This audio format may not be supported by your browser.";});
 async function init(){
- try {
-   const [manifest,day,night,depth,frag,dot]=await Promise.all([fetch("./assets/atlas.json").then(r=>{if(!r.ok)throw Error("Atlas unavailable");return r.json()}),loadImage("./assets/day.webp"),loadImage("./assets/night.webp"),loadImage("./assets/depth.png"),fetchText("./shader.glsl"),fetchText("./dot.glsl")]);
-   meta=manifest;const assets=[day,night,depth];
-   try{renderer=new GLRender(canvas,assets,frag,dot);$("engineLabel").textContent="LIVE WEBGL · NATIVE CELL ATLAS";}
-   catch(e){console.warn("Using Canvas 2D fallback:",e.message);const next=canvas.cloneNode();canvas.replaceWith(next);canvas=next;renderer=new CanvasRender(next,assets);$("engineLabel").textContent="CANVAS 2D · LIGHTWEIGHT MODE";$("liveNote").textContent="Your browser is using lightweight mode. Seasonal and daylight controls remain available; wildlife and some glow effects are simplified.";}
-   ready=true;$("loading").hidden=true;mark();window.fuji={getState:()=>({...state,season:seasonal(state.month),lighting:dayNight(state.hour),renderer:renderer.constructor.name,sourceHash:meta.nativeSourceSha256}),pauseForTest:()=>{state.motion=false;state.year=false;state.clock=false;state.ambient=7;mark();},parseLRC};
- }catch(e){console.error(e);showLoading("The landscape assets could not load. Reload to try again.",true);$("engineLabel").textContent="LOAD FAILED";}
+ if(initializing)return;initializing=true;
+ if(!ready)showLoading("Preparing the live landscape…");
+ try{
+   meta=await fetchTimed("./assets/atlas.json","json",12000);
+   // Make the complete lightweight day/night experience available first.
+   try{
+     const lite=await Promise.all([loadImage("./assets/day-lite.webp",15000),loadImage("./assets/night-lite.webp",15000)]);
+     fallbackAssets=lite;useCanvas(lite,true);
+   }catch(e){console.warn("Lightweight assets unavailable:",e.message);}
+   // Never let slow high-detail assets block a usable landscape.
+   const [day,night]=await Promise.all([loadImage("./assets/day.webp"),loadImage("./assets/night.webp")]);
+   fallbackAssets=[day,night];
+   if(!ready)useCanvas(fallbackAssets,false);
+   try{
+     const [depth,frag,dot]=await Promise.all([loadImage("./assets/depth.png",20000),fetchText("./shader.glsl"),fetchText("./dot.glsl")]);
+     useGL([day,night,depth],frag,dot);
+   }catch(e){console.warn("Using Canvas 2D fallback:",e.message);useCanvas(fallbackAssets,false);}
+ }catch(e){console.warn("Landscape asset load failed:",e.message);if(!ready){$("scenePoster").hidden=false;showLoading("Live landscape could not load. Preview shown.",true);$("engineLabel").textContent="PREVIEW MODE";}else{$("liveNote").textContent="Lightweight mode is ready. High-detail artwork could not load on this connection.";}}
+ finally{initializing=false;}
 }
+window.fuji={getState:()=>({...state,season:seasonal(state.month),lighting:dayNight(state.hour),renderer:renderer?.constructor.name||"Preview",sourceHash:meta?.nativeSourceSha256}),pauseForTest:()=>{state.motion=false;state.year=false;state.clock=false;state.ambient=7;mark();},parseLRC};
 syncLabels();raf=requestAnimationFrame(loop);init();
