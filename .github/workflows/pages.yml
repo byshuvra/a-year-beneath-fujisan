@@ -23,7 +23,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Verify and extract the approved static site
         run: |
-          echo 'a88ef3970831b9d8271795c2a09af338e2c3906e80563c6c6cc427b3826ee23f  A-Year-Beneath-Fujisan-V23-Source.zip' | sha256sum -c -
+          echo 'b19709da0c1516db60a7e283dcc0e20487874bf9033ba6160faa21c8d9cdc259  A-Year-Beneath-Fujisan-V23-Source.zip' | sha256sum -c -
           mkdir -p _site
           unzip -q A-Year-Beneath-Fujisan-V23-Source.zip -d _site
           test -f _site/index.html
